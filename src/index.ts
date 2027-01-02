@@ -1306,7 +1306,10 @@ function createModelRequestHook(sessionAgents: Map<string, string>) {
 }
 
 const IDLE_SWEEP_INTERVAL_MS = 30 * 1000;
-const SUBSCRIBED_SESSION_EVENTS = ["session.idle", "session.status", "session.error"];
+// Only types the host's event bus actually knows about. "session.error" is not a
+// registered type (the host warns "ignoring unknown event types"), so worker errors
+// are detected from session.status instead.
+const SUBSCRIBED_SESSION_EVENTS = ["session.idle", "session.status"];
 
 function eventSessionId(event: any): string | null {
   const props = event?.properties ?? event ?? {};
@@ -1327,6 +1330,10 @@ function handleRuntimeEvent(manager: SwarmManager, event: any): void {
     const statusType = String(props.status?.type || "").toLowerCase();
     if (statusType === "idle") manager.onSessionIdle(sessionId);
     else if (statusType === "busy") manager.onToolActivity(sessionId, "busy");
+    else if (statusType === "error") {
+      const errMsg = props.status?.message ?? props.error?.message ?? props.message ?? "session error";
+      manager.onSessionError(sessionId, String(errMsg));
+    }
     return;
   }
   if (type === "session.error") {
