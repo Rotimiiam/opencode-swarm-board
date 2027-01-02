@@ -239,10 +239,20 @@ test("manager: forwards OpenCode agent name for role and explicit override", asy
       role: "worker",
       brief: "General task",
     });
+    // A role TITLE passed as the explicit agent is not an agent id -> omit it.
+    await mgr.spawnWorker({
+      boardId: board.id,
+      coordinatorSessionId: "ses_coord",
+      name: "pr-studio",
+      role: "PR Reviewer (emberstage-studio)",
+      agent: "PR Reviewer (emberstage-studio)",
+      brief: "Review the open PRs",
+    });
 
     assert.equal(createdBodies[0].agent, "fixer");
     assert.equal(createdBodies[1].agent, "explore");
     assert.equal(createdBodies[2].agent, undefined);
+    assert.equal(createdBodies[3].agent, undefined, "role title as explicit agent falls back to the default agent");
     assert.equal(promptAgents[0], "fixer");
     assert.equal(promptAgents[1], undefined);
     assert.equal(promptAgents[2], undefined);
