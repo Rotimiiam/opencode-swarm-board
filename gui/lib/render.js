@@ -3,6 +3,18 @@ const { AMO, BLOB_STYLE } = require("./constants.js");
 const { blobAlpha, roleTitle, roleInitials, toneFor, fmtTime } = require("./util.js");
 const { logoAnim, titleBarBgShapes, statusPingShapes } = require("./titlebar.js");
 
+/**
+ * Initials for a swarm member, taken from the member NAME (e.g. "pr-studio" -> "PS",
+ * "alice" -> "AL"). Falls back to role initials when the name is missing.
+ */
+function memberInitials(name, role) {
+  const raw = String(name || "").trim();
+  if (!raw) return roleInitials(role);
+  const parts = raw.split(/[^A-Za-z0-9]+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return (parts[0].slice(0, 2) || "WK").toUpperCase();
+}
+
 function createRenderSections(deps) {
   const { panelGlow, amoCard, amoStatTile, smallDarkBtn, blobCounts, buildBlobLayers, notifyPanelChanged, triggerWake, triggerAllBlobs, poll, Images, ensureLogoImage, ensureWordmarkImage } = deps;
 
@@ -252,9 +264,9 @@ function createRenderSections(deps) {
         [
           ui.box(
             { key: "sb-amo-member-avatar-" + b.name, w: 20, h: 20, radius: 3, fill: st.base, align: "center", justify: "center" },
-            [ui.text(roleInitials(b.role), { key: "sb-amo-member-initials-" + b.name, size: 9, weight: 750, color: "#000000" })],
+            [ui.text(memberInitials(b.name), { key: "sb-amo-member-initials-" + b.name, size: 9, weight: 750, color: "#000000" })],
           ),
-          ui.text(roleTitle(b.role), { key: "sb-amo-member-role-" + b.name, size: 11, weight: 650, color: "#FFFFFF" }),
+          ui.text(b.name, { key: "sb-amo-member-name-" + b.name, size: 11, weight: 650, color: "#FFFFFF" }),
           ui.box({ key: "sb-amo-member-dot-" + b.name, w: 6, h: 6, radius: 3, fill: st.base }),
         ],
       );
@@ -265,17 +277,17 @@ function createRenderSections(deps) {
           const st = BLOB_STYLE[b.state] || BLOB_STYLE.waiting;
           return ui.row({ key: "sb-amo-member-detail-" + b.name, w: "full", gap: 6, align: "center", pad: 5, px: 8, fill: "#0F0F10", border: AMO.line, radius: 5 }, [
             ui.box({ key: "sb-amo-md-avatar-" + b.name, w: 24, h: 24, radius: 4, fill: st.base, align: "center", justify: "center" }, [
-              ui.text(roleInitials(b.role), { key: "sb-amo-md-initials-" + b.name, size: 9, weight: 750, color: "#000000" }),
+              ui.text(memberInitials(b.name), { key: "sb-amo-md-initials-" + b.name, size: 9, weight: 750, color: "#000000" }),
             ]),
             ui.col({ key: "sb-amo-md-info-" + b.name, gap: 0, grow: 1, minW: 0 }, [
               ui.row({ key: "sb-amo-md-top-" + b.name, gap: 5, align: "center" }, [
-                ui.text(roleTitle(b.role), { key: "sb-amo-md-role-" + b.name, size: 12, weight: 650, color: "#FFFFFF", grow: 1 }),
+                ui.text(b.name, { key: "sb-amo-md-name-" + b.name, size: 12, weight: 650, color: "#FFFFFF", grow: 1 }),
                 ui.row({ key: "sb-amo-md-state-pill-" + b.name, gap: 4, align: "center", pad: 1, px: 5, fill: "#0A0A0B", border: blobAlpha(st.base, 0.35), radius: 4 }, [
                   ui.box({ key: "sb-amo-md-state-dot-" + b.name, w: 5, h: 5, radius: 3, fill: st.base }),
                   ui.text(String(b.state).toLowerCase(), { key: "sb-amo-md-state-" + b.name, size: 9, weight: 650, color: st.base }),
                 ]),
               ]),
-              ui.text(b.activity || ("@" + b.name), {
+              ui.text(roleTitle(b.role) + (b.activity ? " \u00b7 " + b.activity : ""), {
                 key: "sb-amo-md-meta-" + b.name,
                 size: 10,
                 color: AMO.muted,
@@ -584,7 +596,7 @@ function createRenderSections(deps) {
         role: "presentation",
       },
       [
-        ui.text(roleInitials(b.role), {
+        ui.text(memberInitials(b.name, b.role), {
           key: "sb-blob-badge-text-" + globalIdx,
           size: 8,
           weight: 750,

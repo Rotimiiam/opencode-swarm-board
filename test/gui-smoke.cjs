@@ -166,6 +166,13 @@ function findRefreshButton(tree) {
   const memStatNodes = walk(treeWorking, (n) => n.kind === "text" && String(n.props.key || "").includes("stat-R.members"));
   assert.ok(memStatNodes.some((n) => textOf(n) === "2"), "MEMBERS stat excludes coordinator to match subagent count");
 
+  // Member chips label the member NAME (not the role title) and badge its own initials.
+  const nameNodes = walk(treeWorking, (n) => n.kind === "text" && String(n.props.key || "").startsWith("sb-amo-member-name-"));
+  assert.ok(nameNodes.some((n) => textOf(n) === "alice"), "member chip shows the member name");
+  assert.ok(!nameNodes.some((n) => textOf(n) === "Worker"), "member chip does not show the role title as the name");
+  const initialsNodes = walk(treeWorking, (n) => n.kind === "text" && String(n.props.key || "").startsWith("sb-amo-member-initials-"));
+  assert.ok(initialsNodes.some((n) => textOf(n) === "AL"), "member avatar uses name initials (alice -> AL)");
+
   // 2. Completed state.
   snapshot = {
     ...snapshot,

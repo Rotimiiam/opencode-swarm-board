@@ -318,8 +318,11 @@ export class SwarmManager {
   }
 
   private resolveAgentName(input: SpawnWorkerInput): string | undefined {
+    // Guard the explicit agent too: a human-readable role title passed as `agent`
+    // (e.g. "PR Reviewer (emberstage-studio)") is not an OpenCode agent id and would
+    // fail the child session with AgentNotFoundError, so it falls back to the default.
     const explicit = input.agent?.trim();
-    if (explicit) return explicit;
+    if (explicit) return workerAgentName(explicit);
     return workerAgentName(input.role);
   }
 
